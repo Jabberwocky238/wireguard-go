@@ -304,15 +304,33 @@ func (device *Device) RoutineHandshake(id int) {
 
 			if peer := entry.peer; peer.isRunning.Load() {
 				device.log.Verbosef("Receiving cookie response from %s", elem.endpoint.DstToString())
+				if !peer.cookieGenerator.ConsumeReply(&reply) {
+					device.log.Verbosef("Could not decrypt invalid cookie response")
+				}
 			}
 
 			goto skip
 
 		case MessageInitiationType, MessageResponseType:
 
+			// check mac fields and maybe ratelimit
+
+			if !device.cookieChecker.CheckMAC1(elem.packet) {
+				device.log.Verbosef("Received packet with invalid mac1")
+				goto skip
+			}
+
 			// endpoints destination address is the source of the datagram
 
 			if device.IsUnderLoad() {
+
+				// verify MAC2 field
+
+				if !device.cookieChecker.CheckMAC2(elem.packet, elem.endpoint.DstToBytes()) {
+					device.SendHandshakeCookie(&elem)
+					goto skip
+				}
+
 				// check ratelimiter
 
 				if !device.rate.limiter.Allow(elem.endpoint.DstIP()) {

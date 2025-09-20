@@ -125,6 +125,7 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
 
 	packet := make([]byte, MessageInitiationSize)
 	_ = msg.marshal(packet)
+	peer.cookieGenerator.AddMacs(packet)
 
 	peer.timersAnyAuthenticatedPacketTraversal()
 	peer.timersAnyAuthenticatedPacketSent()
@@ -153,6 +154,7 @@ func (peer *Peer) SendHandshakeResponse() error {
 
 	packet := make([]byte, MessageResponseSize)
 	_ = response.marshal(packet)
+	peer.cookieGenerator.AddMacs(packet)
 
 	err = peer.BeginSymmetricSession()
 	if err != nil {
@@ -170,6 +172,24 @@ func (peer *Peer) SendHandshakeResponse() error {
 		peer.device.log.Errorf("%v - Failed to send handshake response: %v", peer, err)
 	}
 	return err
+}
+
+func (device *Device) SendHandshakeCookie(initiatingElem *QueueHandshakeElement) error {
+	device.log.Verbosef("Sending cookie response for denied handshake message for %v", initiatingElem.endpoint.DstToString())
+
+	sender := binary.LittleEndian.Uint32(initiatingElem.packet[4:8])
+	reply, err := device.cookieChecker.CreateReply(initiatingElem.packet, sender, initiatingElem.endpoint.DstToBytes())
+	if err != nil {
+		device.log.Errorf("Failed to create cookie reply: %v", err)
+		return err
+	}
+
+	packet := make([]byte, MessageCookieReplySize)
+	_ = reply.marshal(packet)
+	// TODO: allocation could be avoided
+	device.net.bind.Send([][]byte{packet}, initiatingElem.endpoint)
+
+	return nil
 }
 
 func (peer *Peer) keepKeyFreshSending() {

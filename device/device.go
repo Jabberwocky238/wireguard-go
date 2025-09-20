@@ -63,8 +63,9 @@ type Device struct {
 		limiter        ratelimiter.Ratelimiter
 	}
 
-	allowedips AllowedIPs
-	indexTable IndexTable
+	allowedips    AllowedIPs
+	indexTable    IndexTable
+	cookieChecker CookieChecker
 
 	pool struct {
 		inboundElementsContainer  *WaitPool
@@ -259,7 +260,7 @@ func (device *Device) SetPrivateKey(sk NoisePrivateKey) error {
 
 	device.staticIdentity.privateKey = sk
 	device.staticIdentity.publicKey = publicKey
-
+	device.cookieChecker.Init(publicKey)
 	// do static-static DH pre-computations
 
 	expiredPeers := make([]*Peer, 0, len(device.peers.keyMap))
