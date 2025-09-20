@@ -12,9 +12,9 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"golang.zx2c4.com/wireguard/conf"
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
-
 	"golang.zx2c4.com/wireguard/tun"
 )
 
@@ -27,8 +27,15 @@ func main() {
 	if len(os.Args) != 2 {
 		os.Exit(ExitSetupFailed)
 	}
-	interfaceName := os.Args[1]
+	configPath := os.Args[1]
 
+	config, err := conf.LoadFromPath(configPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Failed to load config: %v", err)
+		os.Exit(ExitSetupFailed)
+	}
+
+	interfaceName := "wg0"
 	fmt.Fprintln(os.Stderr, "Warning: this is a test program for Windows, mainly used for debugging this Go package. For a real WireGuard for Windows client, the repo you want is <https://git.zx2c4.com/wireguard-windows/>, which includes this code as a module.")
 
 	logger := device.NewLogger(
@@ -44,6 +51,11 @@ func main() {
 	}
 
 	device := device.NewDevice(tun, conn.NewDefaultBind(), logger)
+	err = device.SetConfig(config)
+	if err != nil {
+		logger.Errorf("Failed to set device configuration: %v", err)
+		os.Exit(ExitSetupFailed)
+	}
 	err = device.Up()
 	if err != nil {
 		logger.Errorf("Failed to bring up device: %v", err)

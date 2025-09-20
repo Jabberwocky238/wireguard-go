@@ -226,27 +226,7 @@ func main() {
 
 	logger.Verbosef("Device started")
 
-	errs := make(chan error)
 	term := make(chan os.Signal, 1)
-
-	uapi, err := ipc.UAPIListen(interfaceName, fileUAPI)
-	if err != nil {
-		logger.Errorf("Failed to listen on uapi socket: %v", err)
-		os.Exit(ExitSetupFailed)
-	}
-
-	go func() {
-		for {
-			conn, err := uapi.Accept()
-			if err != nil {
-				errs <- err
-				return
-			}
-			go device.IpcHandle(conn)
-		}
-	}()
-
-	logger.Verbosef("UAPI listener started")
 
 	// wait for program to terminate
 
@@ -255,13 +235,10 @@ func main() {
 
 	select {
 	case <-term:
-	case <-errs:
 	case <-device.Wait():
 	}
 
 	// clean up
-
-	uapi.Close()
 	device.Close()
 
 	logger.Verbosef("Shutting down")
