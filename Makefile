@@ -19,6 +19,9 @@ generate-version-and-build:
 wireguard-go: $(wildcard *.go) $(wildcard */*.go)
 	go build -v -o "$@"
 
+wg.exe: $(wildcard *.go) $(wildcard */*.go)
+	GOOS=windows go build -v -o "$@"
+
 install: wireguard-go
 	@install -v -d "$(DESTDIR)$(BINDIR)" && install -v -m 0755 "$<" "$(DESTDIR)$(BINDIR)/wireguard-go"
 
