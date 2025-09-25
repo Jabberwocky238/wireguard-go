@@ -216,11 +216,11 @@ func (device *Device) RoutineReadFromTUN() {
 		batchSize   = device.BatchSize()
 		readErr     error
 		elems       = make([]*QueueOutboundElement, batchSize)
-		bufs        = make([][]byte, batchSize)
+		bufs        = make([][]byte, batchSize) // 每次读入IP报的缓冲区数组
 		elemsByPeer = make(map[*Peer]*QueueOutboundElementsContainer, batchSize)
 		count       = 0
-		sizes       = make([]int, batchSize)
-		offset      = MessageTransportHeaderSize
+		sizes       = make([]int, batchSize)     // 每次读入IP报的大小
+		offset      = MessageTransportHeaderSize // 传输头大小 16
 	)
 
 	for i := range elems {
@@ -229,6 +229,9 @@ func (device *Device) RoutineReadFromTUN() {
 	}
 
 	defer func() {
+		// 此处类似flushOutboundQueue，但是这里的操作是将缓冲区
+		// 元素和容器归还给对象池（PutMessageBuffer、PutOutboundElement 等）
+		// 防止内存泄漏。
 		for _, elem := range elems {
 			if elem != nil {
 				device.PutMessageBuffer(elem.buffer)

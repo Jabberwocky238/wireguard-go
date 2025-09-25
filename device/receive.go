@@ -149,10 +149,11 @@ func (device *Device) RoutineReceiveIncoming(maxBatchSize int, recv conn.Receive
 				}
 
 				// lookup key pair
-
 				receiver := binary.LittleEndian.Uint32(
 					packet[MessageTransportOffsetReceiver:MessageTransportOffsetCounter],
 				)
+				// 此处使用的是indexTable，而非allowedips
+				// 功能相似，但是receiver不是bytes类型，而是uint32
 				value := device.indexTable.Lookup(receiver)
 				keypair := value.keypair
 				if keypair == nil {
@@ -447,10 +448,6 @@ func (peer *Peer) RoutineSequentialReceiver(maxBatchSize int) {
 		for i, elem := range elemsContainer.elems {
 			if elem.packet == nil {
 				// decryption failed
-				continue
-			}
-
-			if !elem.keypair.replayFilter.ValidateCounter(elem.counter, RejectAfterMessages) {
 				continue
 			}
 

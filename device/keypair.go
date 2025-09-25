@@ -10,8 +10,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"golang.zx2c4.com/wireguard/replay"
 )
 
 /* Due to limitations in Go and /x/crypto there is currently
@@ -22,14 +20,13 @@ import (
  */
 
 type Keypair struct {
-	sendNonce    atomic.Uint64
-	send         cipher.AEAD
-	receive      cipher.AEAD
-	replayFilter replay.Filter
-	isInitiator  bool
-	created      time.Time
-	localIndex   uint32
-	remoteIndex  uint32
+	sendNonce   atomic.Uint64
+	send        cipher.AEAD
+	receive     cipher.AEAD
+	isInitiator bool
+	created     time.Time
+	localIndex  uint32
+	remoteIndex uint32
 }
 
 type Keypairs struct {
